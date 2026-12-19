@@ -9,6 +9,7 @@ const DATA_FILE = path.join(DATA_DIR, 'database.json');
 const PUBLIC_FILE = path.join(__dirname, 'index3.html');
 const STYLES_FILE = path.join(__dirname, 'styles.css');
 const APP_FILE = path.join(__dirname, 'app.js');
+const LOGO_FILE = path.join(__dirname, 'logo.png');
 
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 if (!fs.existsSync(DATA_FILE)) {
@@ -114,6 +115,15 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/app.js') {
       res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8' });
       return res.end(fs.readFileSync(APP_FILE));
+    }
+
+    if (req.method === 'GET' && url.pathname === '/logo.png') {
+      if (!fs.existsSync(LOGO_FILE)) {
+        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+        return res.end('Logo file not found.');
+      }
+      res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' });
+      return res.end(fs.readFileSync(LOGO_FILE));
     }
 
     if (req.method === 'POST' && url.pathname === '/api/register') {
