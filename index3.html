@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Faculty Attendance Pass</title>
+  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="appShell" class="phone">
+    <div class="top-bar">
+      <button id="logoutBtn" class="logout-pill hidden" onclick="logout()">Logout &#8682;</button>
+    </div>
+
+    <div class="shield-wrap">
+      <div class="shield">FAC<small>PASS</small></div>
+    </div>
+
+    <div class="avatar-wrap">
+      <img id="avatarImg" class="avatar" alt="Faculty Photo"
+        src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'><rect width='140' height='140' fill='%23cbd5e1'/><circle cx='70' cy='52' r='24' fill='%2364748b'/><path d='M26 124c4-24 22-38 44-38s40 14 44 38' fill='%2364748b'/></svg>" />
+    </div>
+
+    <!-- SCREEN 1: REGISTER / LOGIN / ADMIN -->
+    <section id="s1" class="screen card">
+      <h2>Faculty Portal</h2>
+      <div id="portalCarousel" class="carousel">
+        <button type="button" class="arrow" onclick="prevSlide()">&#11013;&#65039;</button>
+        <div class="opts" id="optTrack">
+          <button type="button" class="opt-btn active" data-mode="reg" onclick="showForm('reg')">Register</button>
+          <button type="button" class="opt-btn" data-mode="log" onclick="showForm('log')">Login</button>
+          <button type="button" class="opt-btn" data-mode="adm" onclick="showForm('adm')">Admin</button>
+        </div>
+        <button type="button" class="arrow" onclick="nextSlide()">&#10145;&#65039;</button>
+      </div>
+      <div id="dots" class="dots"></div>
+
+      <form id="fReg" class="form">
+        <input id="rId" placeholder="Emp-ID (e.g. FAC102)" required />
+        <input id="rName" placeholder="Faculty Name (e.g. Ms. Anjali Panwar)" required />
+        <input id="rPhone" type="tel" placeholder="Phone No." required />
+        <input id="rSub" placeholder="Subject / Department" required />
+        <input id="rPass" type="password" placeholder="Password" required />
+        <button class="cta-red" type="submit">Register &amp; Continue</button>
+      </form>
+
+      <form id="fLog" class="form hidden">
+        <input id="lId" placeholder="Emp-ID" required />
+        <input id="lPass" type="password" placeholder="Password" required />
+        <button class="cta-red" type="submit">Faculty Login</button>
+      </form>
+
+      <form id="fAdm" class="form hidden">
+        <input id="aId" placeholder="Admin ID (admin)" required />
+        <input id="aPass" type="password" placeholder="Password (admin123)" required />
+        <button class="cta-red" type="submit">Admin Login</button>
+      </form>
+      <p id="m1" class="msg"></p>
+    </section>
+
+    <!-- SCREEN 2: FACULTY DETAILS + SCAN QR (ENTRY) -->
+    <section id="s2" class="screen hidden">
+      <div class="card">
+        <h2>Faculty Details (Entry)</h2>
+        <div id="profileEntry"></div>
+        <div id="reader1"></div>
+        <p id="m2" class="msg"></p>
+      </div>
+      <div class="bottom-dock">
+        <button id="scanEntryBtn" class="cta-red" onclick="toggleCam('reader1','entry','scanEntryBtn')">Scan QR Code &#9635;</button>
+        <button class="btn-sec" onclick="showRecords()">View My Attendance</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: FETCH DETAILS (ENTRY) -->
+    <section id="s3" class="screen hidden">
+      <div class="card">
+        <h2>Fetched Details (Entry)</h2>
+        <div id="detEntry"></div>
+        <div id="entryChecks" class="alert-box"></div>
+      </div>
+      <div class="bottom-dock">
+        <button class="cta-red" onclick="prepareEntryConfirm()">Next: Confirm Entry Time</button>
+        <button class="btn-sec" onclick="go('s2')">Re-Scan QR</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 4: CONFIRM ENTRY TIME OK -->
+    <section id="s4" class="screen hidden">
+      <div class="card">
+        <h2>Confirm Entry Time</h2>
+        <div class="row"><span>Entry Time</span><strong id="entryTimeShow"></strong></div>
+        <div class="row"><span>Geo-Fence</span><strong id="entryGeoShow">Checking...</strong></div>
+      </div>
+      <div class="bottom-dock">
+        <button id="confirmEntryBtn" class="btn-ok" onclick="saveEntry()">Confirm Entry Time OK</button>
+        <button class="btn-sec" onclick="go('s3')">Back</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 5: ACTIVE LECTURE -> SCAN QR FOR EXIT -->
+    <section id="s5" class="screen hidden">
+      <div class="card">
+        <h2>Entry Recorded</h2>
+        <p id="m5" class="msg" style="color:#15803d;text-align:left;">Entry saved. Lecture end hone par Exit QR scan karein.</p>
+      </div>
+      <div class="bottom-dock">
+        <button class="cta-red" onclick="go('s6')">Scan QR Code (Exit) &#9635;</button>
+        <button class="btn-sec" onclick="showRecords()">View My Attendance</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 6: SCAN QR (EXIT) -->
+    <section id="s6" class="screen hidden">
+      <div class="card">
+        <h2>Scan QR Code (Exit)</h2>
+        <div id="profileExit"></div>
+        <div id="reader2"></div>
+        <p id="m6" class="msg"></p>
+      </div>
+      <div class="bottom-dock">
+        <button id="scanExitBtn" class="cta-red" onclick="toggleCam('reader2','exit','scanExitBtn')">Scan Exit QR &#9635;</button>
+        <button class="btn-sec" onclick="go('s5')">Back</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 7: FETCH DETAILS (EXIT) -->
+    <section id="s7" class="screen hidden">
+      <div class="card">
+        <h2>Fetched Details (Exit)</h2>
+        <div id="detExit"></div>
+        <div id="exitChecks" class="alert-box"></div>
+      </div>
+      <div class="bottom-dock">
+        <button class="cta-red" onclick="prepareExitConfirm()">Next: Confirm Exit Time</button>
+        <button class="btn-sec" onclick="go('s6')">Re-Scan Exit QR</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 8: CONFIRM EXIT TIME OK -->
+    <section id="s8" class="screen hidden">
+      <div class="card">
+        <h2>Confirm Exit Time</h2>
+        <div class="row"><span>Exit Time</span><strong id="exitTimeShow"></strong></div>
+        <div class="row"><span>Geo-Fence</span><strong id="exitGeoShow">Checking...</strong></div>
+      </div>
+      <div class="bottom-dock">
+        <button id="confirmExitBtn" class="btn-ok" onclick="saveExit()">Confirm Exit Time OK</button>
+        <button class="btn-sec" onclick="go('s7')">Back</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 9: ATTENDANCE RECORDS (FACULTY & ADMIN) -->
+    <section id="s9" class="screen hidden">
+      <div class="card">
+        <h2 id="recTitle">Attendance Records</h2>
+        <div class="filter-bar">
+          <select id="statusFilter" onchange="renderRecordsTable()">
+            <option value="ALL">All Statuses</option>
+            <option value="Flagged">Flagged Only</option>
+            <option value="Completed">Completed</option>
+            <option value="Active">Active</option>
+            <option value="Exit Only">Exit Only</option>
+          </select>
+          <span id="flagSummary" class="badge badge-warn">Flagged: 0</span>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Emp-ID</th>
+                <th>Name</th>
+                <th>Subject</th>
+                <th>Room / QR</th>
+                <th>Entry</th>
+                <th>Exit</th>
+                <th>Status</th>
+                <th>Flags / Reason</th>
+              </tr>
+            </thead>
+            <tbody id="recBody"></tbody>
+          </table>
+        </div>
+        <p id="m9" class="msg"></p>
+      </div>
+      <div class="bottom-dock">
+        <button class="btn-ok" onclick="exportCSV()">Export CSV</button>
+        <button id="backFromRecBtn" class="btn-sec" onclick="backFromRecords()">Back</button>
+      </div>
+    </section>
+  </div>
+
+    <script src="/app.js" type="text/javascript"></script>
+</body>
+</html>
